@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>For You ❤️</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #000000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    /* شاشة البداية التي تحتوي على الزر */
+    #startScreen {
+      position: fixed;
+      inset: 0;
+      background-color: #000000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      transition: opacity 0.6s ease;
+    }
+
+    #startBtn {
+      background: rgba(255, 77, 148, 0.15);
+      border: 1.5px solid #ff4d94;
+      color: #ff80b3;
+      padding: 14px 32px;
+      border-radius: 30px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(255, 77, 148, 0.4);
+      transition: transform 0.2s ease, background 0.3s ease;
+    }
+
+    #startBtn:hover {
+      background: rgba(255, 77, 148, 0.35);
+      transform: scale(1.05);
+    }
+
+    #startBtn:active {
+      transform: scale(0.97);
+    }
+
+    /* محتوى الأنيميشن (مخفي حتى الضغط على الزر) */
+    #scene {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    .message-container {
+      position: relative;
+      z-index: 2;
+      margin-top: 320px;
+      text-align: center;
+      padding: 0 20px;
+    }
+
+    #loveText {
+      color: #ff80b3;
+      font-size: 24px;
+      font-weight: bold;
+      letter-spacing: 3px;
+      text-shadow: 0 0 10px #ff4d94, 0 0 20px #b3396b;
+      min-height: 30px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 24px;
+      background-color: #ff4d94;
+      vertical-align: middle;
+      animation: blink 0.8s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- زر البدء -->
+  <div id="startScreen">
+    <button id="startBtn">ابدأ ✨</button>
+  </div>
+
+  <!-- ملف الصوت -->
+  <audio id="bgMusic" loop>
+    <source src="main.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- مشهد القلب والنص -->
+  <div id="scene">
+    <canvas id="heartCanvas"></canvas>
+    <div class="message-container">
+      <span id="loveText"></span><span class="cursor"></span>
+    </div>
+  </div>
+
+  <script>
+    const startScreen = document.getElementById('startScreen');
+    const startBtn = document.getElementById('startBtn');
+    const scene = document.getElementById('scene');
+    const audio = document.getElementById('bgMusic');
+
+    const canvas = document.getElementById('heartCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // كتابة النص بالتدريج
+    const textToType = "yes yes i love you";
+    const textElement = document.getElementById('loveText');
+    let charIndex = 0;
+
+    function typeWriter() {
+      if (charIndex < textToType.length) {
+        textElement.textContent += textToType.charAt(charIndex);
+        charIndex++;
+        setTimeout(typeWriter, 150);
+      }
+    }
+
+    // رسم القلب المتحرك
+    function getHeartPoint(t, scale) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      return { x: x * scale, y: y * scale };
+    }
+
+    let progress = 0;
+    let direction = 1;
+    const totalLines = 180;
+    let animationStarted = false;
+
+    function animate() {
+      ctx.fillStyle = 'rgba(0, 0, 0, 1)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const centerX = canvas.width / 2;
+      const centerY = (canvas.height / 2) - 40;
+
+      const baseScale = Math.min(canvas.width, canvas.height) / 45;
+      const outerScale = baseScale;
+      const innerScale = baseScale * 0.22;
+
+      progress += 0.8 * direction;
+      if (progress >= totalLines) {
+        progress = totalLines;
+        direction = -1;
+      } else if (progress <= 20) {
+        direction = 1;
+      }
+
+      ctx.lineWidth = 1.2;
+
+      for (let i = 0; i < Math.floor(progress); i++) {
+        const t = (i / totalLines) * Math.PI * 2;
+        const innerPoint = getHeartPoint(t, innerScale);
+        const outerPoint = getHeartPoint(t, outerScale);
+
+        const gradient = ctx.createLinearGradient(
+          centerX + innerPoint.x, centerY + innerPoint.y,
+          centerX + outerPoint.x, centerY + outerPoint.y
+        );
+        gradient.addColorStop(0, '#ff4d94');
+        gradient.addColorStop(0.5, '#b3396b');
+        gradient.addColorStop(1, '#59233a');
+
+        ctx.strokeStyle = gradient;
+        ctx.beginPath();
+        ctx.moveTo(centerX + innerPoint.x, centerY + innerPoint.y);
+        ctx.lineTo(centerX + outerPoint.x, centerY + outerPoint.y);
+        ctx.stroke();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // تشغيل كل شيء عند كبس الزر
+    startBtn.addEventListener('click', () => {
+      startScreen.style.opacity = '0';
+      setTimeout(() => {
+        startScreen.style.display = 'none';
+      }, 600);
+
+      scene.style.display = 'flex';
+      resize();
+
+      // تشغيل الصوت
+      audio.play().catch(() => {
+        console.log("تأكد من وضع رابط صوتي صحيح في PUT_YOUR_AUDIO_LINK_HERE.mp3");
+      });
+
+      // بدء رسم القلب
+      if (!animationStarted) {
+        animationStarted = true;
+        animate();
+      }
+
+      // بدء كتابة النص
+      setTimeout(typeWriter, 800);
+    });
+  </script>
+
+</body>
+</html>
